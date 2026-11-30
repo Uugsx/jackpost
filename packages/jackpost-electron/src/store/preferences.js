@@ -67,7 +67,7 @@ const defaultPreferences = {
     defaultWorkspacePath: ''
   },
   autoSave: {
-    enabled: false,
+    enabled: true,
     interval: 1000
   },
   display: {

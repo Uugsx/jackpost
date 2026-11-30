@@ -65,7 +65,7 @@ const initialState = {
       lastSeenVersion: null
     },
     autoSave: {
-      enabled: false,
+      enabled: true,
       interval: 1000
     },
     cache: {

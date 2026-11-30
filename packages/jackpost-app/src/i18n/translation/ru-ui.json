@@ -139,6 +139,7 @@
   "Authorization cancelled": "Авторизация отменена",
   "Auto": "Авто",
   "Auto Save": "Автосохранение",
+  "Auto Save Delay (ms)": "Задержка автосохранения (мс)",
   "Auto fetch token": "Автополучение токена",
   "Auto-check for updates": "Автопроверка обновлений",
   "Auto-generated from the rules - a request like this matches this mock response.": "Создано по правилам: такой запрос подходит под этот mock-ответ.",

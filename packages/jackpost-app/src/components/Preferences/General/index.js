@@ -76,7 +76,7 @@ const General = () => {
       storeCookies: get(preferences, 'request.storeCookies', true),
       sendCookies: get(preferences, 'request.sendCookies', true),
       autoSave: {
-        enabled: get(preferences, 'autoSave.enabled', false),
+        enabled: get(preferences, 'autoSave.enabled', true),
         interval: get(preferences, 'autoSave.interval', 1000)
       },
       oauth2: {
