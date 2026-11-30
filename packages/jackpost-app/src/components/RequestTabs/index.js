@@ -3,7 +3,7 @@ import classnames from 'classnames';
 import { IconChevronRight, IconChevronLeft, IconLayoutColumns } from '@tabler/icons';
 import isEqual from 'lodash/isEqual';
 import { useSelector, useDispatch } from 'react-redux';
-import { focusTab, reorderTabs, openTabInSplit, closeSplit } from 'providers/ReduxStore/slices/tabs';
+import { focusTab, reorderTabs, openTabInSplit, closeSplit, NON_CLOSABLE_TAB_TYPES } from 'providers/ReduxStore/slices/tabs';
 import { revealTabInSidebar } from 'providers/ReduxStore/slices/collections/actions';
 import NewRequest from 'components/Sidebar/NewRequest';
 import CollectionHeader from './CollectionHeader';
@@ -44,8 +44,15 @@ const RequestTabs = () => {
   const collectionRequestTabs = useMemo(() => {
     const visibleCollectionUids = new Set(workspaceCollectionUids);
     if (activeTab) visibleCollectionUids.add(activeTab.collectionUid);
-    return allTabs.filter((t) => visibleCollectionUids.has(t.collectionUid) && findCollectionByUid(collections, t.collectionUid));
-  }, [allTabs, workspaceCollectionUids, activeTab, collections]);
+    // Обзор и окружения рабочего пространства не закрываются — в полосе они только пока открыты
+    return allTabs.filter((t) => visibleCollectionUids.has(t.collectionUid)
+      && findCollectionByUid(collections, t.collectionUid)
+      && (!NON_CLOSABLE_TAB_TYPES.includes(t.type) || t.uid === activeTabUid || t.uid === splitTabUid));
+  }, [allTabs, workspaceCollectionUids, activeTab, activeTabUid, splitTabUid, collections]);
+  const activeWorkspace = useSelector(selectActiveWorkspace);
+  const getTabCollectionName = (tab) => (tab.collectionUid === activeWorkspace?.scratchCollectionUid
+    ? activeWorkspace.name
+    : findCollectionByUid(collections, tab.collectionUid)?.name);
   const hasSeveralCollections = useMemo(
     () => new Set(collectionRequestTabs.map((t) => t.collectionUid)).size > 1,
     [collectionRequestTabs]
@@ -194,7 +201,7 @@ const RequestTabs = () => {
                           className={getTabClassname(tab)}
                           active={tab.uid === activeTabUid}
                           onClick={() => handleClick(tab)}
-                          collectionName={hasSeveralCollections ? findCollectionByUid(collections, tab.collectionUid)?.name : undefined}
+                          collectionName={hasSeveralCollections ? getTabCollectionName(tab) : undefined}
                         >
                           <RequestTab
                             collectionRequestTabs={collectionRequestTabs}
