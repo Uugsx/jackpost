@@ -24,11 +24,12 @@ import TabBarAiAssist from '../TabBarAiAssist';
 import { hasEffectiveAuth } from 'utils/auth';
 import { AUTH_MODES_WS, REQUEST_BODY_EDITOR_CLASS } from 'utils/common/constants';
 import useKeybinding from 'hooks/useKeybinding';
+import { useActiveTabUid } from 'providers/PaneTab';
 
 const WSRequestPane = ({ item, collection, handleRun }) => {
   const dispatch = useDispatch();
   const tabs = useSelector((state) => state.tabs.tabs);
-  const activeTabUid = useSelector((state) => state.tabs.activeTabUid);
+  const activeTabUid = useActiveTabUid();
 
   const rightContentRef = useRef(null);
 

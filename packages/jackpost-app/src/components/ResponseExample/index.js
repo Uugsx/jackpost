@@ -9,6 +9,7 @@ import ResponseExampleResponsePane from './ResponseExampleResponsePane';
 import GenerateCodeItem from 'components/Sidebar/Collections/Collection/CollectionItem/GenerateCodeItem';
 import StyledWrapper from './StyledWrapper';
 import toast from 'react-hot-toast';
+import { useIsVerticalLayout } from 'providers/PaneTab';
 
 const MIN_LEFT_PANE_WIDTH = 300;
 const MIN_RIGHT_PANE_WIDTH = 350;
@@ -17,10 +18,9 @@ const MIN_BOTTOM_PANE_HEIGHT = 150;
 
 const ResponseExample = ({ item, collection, example, openInEditMode }) => {
   const dispatch = useDispatch();
-  const preferences = useSelector((state) => state.app.preferences);
   const screenWidth = useSelector((state) => state.app.screenWidth);
   const leftSidebarWidth = useSelector((state) => state.app.leftSidebarWidth);
-  const isVerticalLayout = preferences?.layout?.responsePaneOrientation === 'vertical';
+  const isVerticalLayout = useIsVerticalLayout();
 
   const [leftPaneWidth, setLeftPaneWidth] = useState((screenWidth - leftSidebarWidth) / 2.2);
   const [topPaneHeight, setTopPaneHeight] = useState(MIN_TOP_PANE_HEIGHT);

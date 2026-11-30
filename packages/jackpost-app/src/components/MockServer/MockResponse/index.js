@@ -25,6 +25,7 @@ import ResponseExampleResponsePane from 'components/ResponseExample/ResponseExam
 import MockResponseTopBar from './MockResponseTopBar';
 import MockResponseRequestPane from './MockResponseRequestPane';
 import StyledWrapper from 'components/ResponseExample/StyledWrapper';
+import { useIsVerticalLayout } from 'providers/PaneTab';
 
 const MIN_LEFT_PANE_WIDTH = 300;
 const MIN_RIGHT_PANE_WIDTH = 350;
@@ -46,10 +47,9 @@ const MockResponse = ({ instance, collection, responseUid }) => {
   const isServerRunning = serverState?.status === 'running';
   const isStartingServer = serverState?.status === 'starting';
   const mockServerPort = serverState?.port || instance.port;
-  const preferences = useSelector((state) => state.app.preferences);
   const screenWidth = useSelector((state) => state.app.screenWidth);
   const leftSidebarWidth = useSelector((state) => state.app.leftSidebarWidth);
-  const isVerticalLayout = preferences?.layout?.responsePaneOrientation === 'vertical';
+  const isVerticalLayout = useIsVerticalLayout();
 
   const activeWorkspace = useMemo(() => (
     workspaces.find((workspace) => workspace.uid === activeWorkspaceUid) || null

@@ -1,6 +1,6 @@
 import React, { useCallback, useState, useRef, Fragment, useMemo, useEffect } from 'react';
 import get from 'lodash/get';
-import { makeTabPermanent, syncTabUid } from 'providers/ReduxStore/slices/tabs';
+import { makeTabPermanent, syncTabUid, openTabInSplit, closeSplit } from 'providers/ReduxStore/slices/tabs';
 import { saveRequest, saveFolderRoot, saveEnvironment, saveCollectionSettings, closeTabs, saveFile } from 'providers/ReduxStore/slices/collections/actions';
 import useKeybinding from 'hooks/useKeybinding';
 import useKeybindingDisplayText from 'hooks/useKeybindingDisplayText';
@@ -8,7 +8,7 @@ import { deleteRequestDraft, deleteCollectionDraft, deleteFolderDraft, clearEnvi
 import { clearGlobalEnvironmentDraft } from 'providers/ReduxStore/slices/global-environments';
 import { saveGlobalEnvironment } from 'providers/ReduxStore/slices/global-environments';
 import { useTheme } from 'providers/Theme';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import { findItemInCollection, findItemInCollectionByPathname, hasRequestChanges, areItemsLoading, isItemTransientRequest } from 'utils/collections';
 import { resolveNewRequestTarget } from './resolveNewRequestTarget';
 import ConfirmRequestClose from './ConfirmRequestClose';
@@ -34,6 +34,8 @@ import ConfirmApiSpecClose from './ConfirmApiSpecClose';
 import { findApiSpecByPathname, hasUnsavedApiSpecChanges } from 'utils/api-specs';
 import { clearApiSpecDraft, saveApiSpecTabDraft } from 'providers/ReduxStore/slices/apiSpec';
 import toast from 'react-hot-toast';
+import { selectSplitTabUid } from 'src/selectors/tab';
+import { findCollectionByUid } from 'utils/collections/index';
 
 const RequestTab = ({ tab, collection, tabIndex, collectionRequestTabs, folderUid, hasOverflow, setHasOverflow, dropdownContainerRef }) => {
   const dispatch = useDispatch();
@@ -735,6 +737,8 @@ const RequestTab = ({ tab, collection, tabIndex, collectionRequestTabs, folderUi
 function RequestTabMenu({ menuDropdownRef, tabLabelRef, collectionRequestTabs, tabIndex, isActive, showNewRequestShortcut, onNewRequest, collection, dispatch, dropdownContainerRef }) {
   const [showCloneRequestModal, setShowCloneRequestModal] = useState(false);
   const getKeybindingDisplayText = useKeybindingDisplayText();
+  const store = useStore();
+  const splitTabUid = useSelector(selectSplitTabUid);
 
   // Returns the tab-label's position for dropdown positioning.
   // Returns zero-sized rect if element isn't mounted yet (prevents Tippy errors).
@@ -789,14 +793,17 @@ function RequestTabMenu({ menuDropdownRef, tabLabelRef, collectionRequestTabs, t
   async function handleCloseMultipleTabs(tabs) {
     const tabUidsToClose = [];
 
+    // В общей полосе вкладки бывают из разных коллекций — черновик ищем в коллекции самой вкладки
+    const collections = store.getState().collections.collections;
     for (const tab of tabs) {
-      const item = findItemInCollection(collection, tab.uid);
+      const tabCollection = findCollectionByUid(collections, tab.collectionUid) || collection;
+      const item = findItemInCollection(tabCollection, tab.uid);
 
       try {
         if (tab.type === 'api-spec') {
           await dispatch(saveApiSpecTabDraft(tab.uid));
         } else if (item && hasRequestChanges(item)) {
-          await dispatch(saveRequest(item.uid, collection.uid, true));
+          await dispatch(saveRequest(item.uid, tabCollection.uid, true));
         }
       } catch (err) {
         continue;
@@ -864,6 +871,18 @@ function RequestTabMenu({ menuDropdownRef, tabLabelRef, collectionRequestTabs, t
       shortcut: isActive ? getKeybindingDisplayText('closeTab') : '',
       onClick: () => handleCloseTab(currentTabUid)
     },
+    splitTabUid && (currentTabUid === splitTabUid || isActive)
+      ? {
+          id: 'close-split',
+          label: 'Close Split',
+          onClick: () => dispatch(closeSplit())
+        }
+      : {
+          id: 'open-in-split',
+          label: 'Open in Split',
+          onClick: () => dispatch(openTabInSplit({ uid: currentTabUid })),
+          disabled: isActive
+        },
     {
       id: 'close-others',
       label: 'Close Others',
@@ -893,7 +912,7 @@ function RequestTabMenu({ menuDropdownRef, tabLabelRef, collectionRequestTabs, t
       shortcut: getKeybindingDisplayText('closeAllTabs'),
       onClick: handleCloseAllTabs
     }
-  ], [currentTabUid, currentTabItem, hasOtherTabs, hasLeftTabs, hasRightTabs, collection, collectionRequestTabs, tabIndex, isActive, showNewRequestShortcut, onNewRequest, dispatch, getKeybindingDisplayText]);
+  ], [currentTabUid, currentTabItem, hasOtherTabs, hasLeftTabs, hasRightTabs, collection, collectionRequestTabs, tabIndex, isActive, splitTabUid, showNewRequestShortcut, onNewRequest, dispatch, getKeybindingDisplayText]);
 
   const menuDropdown = (
     <MenuDropdown

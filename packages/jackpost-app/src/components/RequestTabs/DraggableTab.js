@@ -1,7 +1,7 @@
 import React from 'react';
 import { useDrag, useDrop } from 'react-dnd';
 
-const DraggableTab = ({ id, onMoveTab, index, children, className, onClick, active }) => {
+const DraggableTab = ({ id, onMoveTab, index, children, className, onClick, active, collectionName }) => {
   const ref = React.useRef(null);
 
   const [{ handlerId, isOver }, drop] = useDrop({
@@ -32,7 +32,8 @@ const DraggableTab = ({ id, onMoveTab, index, children, className, onClick, acti
 
   return (
     <li
-      className={className}
+      className={collectionName ? `${className} with-collection` : className}
+      title={collectionName}
       ref={ref}
       role="tab"
       aria-selected={active}
@@ -41,6 +42,7 @@ const DraggableTab = ({ id, onMoveTab, index, children, className, onClick, acti
       onClick={onClick}
       data-handler-id={handlerId}
     >
+      {collectionName && <span className="tab-collection-name">{collectionName}</span>}
       {children}
     </li>
   );

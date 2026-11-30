@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import classnames from 'classnames';
-import { IconChevronRight, IconChevronLeft } from '@tabler/icons';
+import { IconChevronRight, IconChevronLeft, IconLayoutColumns } from '@tabler/icons';
+import isEqual from 'lodash/isEqual';
 import { useSelector, useDispatch } from 'react-redux';
-import { focusTab, reorderTabs } from 'providers/ReduxStore/slices/tabs';
+import { focusTab, reorderTabs, openTabInSplit, closeSplit } from 'providers/ReduxStore/slices/tabs';
 import { revealTabInSidebar } from 'providers/ReduxStore/slices/collections/actions';
 import NewRequest from 'components/Sidebar/NewRequest';
 import CollectionHeader from './CollectionHeader';
@@ -11,8 +12,9 @@ import StyledWrapper from './StyledWrapper';
 import DraggableTab from './DraggableTab';
 import CreateTransientRequest from 'components/CreateTransientRequest';
 import ActionIcon from 'ui/ActionIcon/index';
-import { selectCollectionByUid } from 'src/selectors/collections';
-import { selectActiveTab, selectActiveTabUid, makeSelectTabsForCollection } from 'src/selectors/tab';
+import { selectCollectionByUid, selectCollections, selectActiveWorkspace } from 'src/selectors/collections';
+import { findCollectionByUid, getWorkspaceCollections } from 'utils/collections';
+import { selectActiveTab, selectActiveTabUid, selectTabs, selectSplitTabUid } from 'src/selectors/tab';
 
 const RequestTabs = () => {
   const dispatch = useDispatch();
@@ -25,8 +27,29 @@ const RequestTabs = () => {
   const activeTabUid = useSelector(selectActiveTabUid);
   const activeTab = useSelector(selectActiveTab);
   const activeCollection = useSelector((state) => selectCollectionByUid(state, activeTab?.collectionUid));
-  const selectTabsForCollection = useMemo(makeSelectTabsForCollection, []);
-  const collectionRequestTabs = useSelector((state) => selectTabsForCollection(state, activeTab?.collectionUid));
+  const splitTabUid = useSelector(selectSplitTabUid);
+  const collections = useSelector(selectCollections);
+  const allTabs = useSelector(selectTabs);
+  // Коллекции текущего рабочего пространства (вместе со scratch): их вкладки идут одной полосой
+  const workspaceCollectionUids = useSelector((state) => {
+    const activeWorkspace = selectActiveWorkspace(state);
+    const uids = getWorkspaceCollections({
+      collections: selectCollections(state),
+      workspaces: state.workspaces.workspaces,
+      activeWorkspace
+    }).map((c) => c.uid);
+    if (activeWorkspace?.scratchCollectionUid) uids.push(activeWorkspace.scratchCollectionUid);
+    return uids;
+  }, isEqual);
+  const collectionRequestTabs = useMemo(() => {
+    const visibleCollectionUids = new Set(workspaceCollectionUids);
+    if (activeTab) visibleCollectionUids.add(activeTab.collectionUid);
+    return allTabs.filter((t) => visibleCollectionUids.has(t.collectionUid) && findCollectionByUid(collections, t.collectionUid));
+  }, [allTabs, workspaceCollectionUids, activeTab, collections]);
+  const hasSeveralCollections = useMemo(
+    () => new Set(collectionRequestTabs.map((t) => t.collectionUid)).size > 1,
+    [collectionRequestTabs]
+  );
   const leftSidebarWidth = useSelector((state) => state.app.leftSidebarWidth);
   const sidebarCollapsed = useSelector((state) => state.app.sidebarCollapsed);
   const screenWidth = useSelector((state) => state.app.screenWidth);
@@ -77,6 +100,7 @@ const RequestTabs = () => {
   const getTabClassname = (tab) => {
     return classnames('request-tab select-none', {
       'active': tab.uid === activeTabUid,
+      'in-split': tab.uid === splitTabUid,
       'has-overflow': tabOverflowStates[tab.uid]
     });
   };
@@ -93,6 +117,16 @@ const RequestTabs = () => {
     if (isAlreadyActive) {
       dispatch(revealTabInSidebar(tab.uid));
     }
+  };
+
+  // Включает сплит с последней из остальных вкладок или выключает его
+  const toggleSplit = () => {
+    if (splitTabUid) {
+      dispatch(closeSplit());
+      return;
+    }
+    const otherTab = [...collectionRequestTabs].reverse().find((t) => t.uid !== activeTabUid);
+    if (otherTab) dispatch(openTabInSplit({ uid: otherTab.uid }));
   };
 
   if (!activeTabUid) {
@@ -160,13 +194,14 @@ const RequestTabs = () => {
                           className={getTabClassname(tab)}
                           active={tab.uid === activeTabUid}
                           onClick={() => handleClick(tab)}
+                          collectionName={hasSeveralCollections ? findCollectionByUid(collections, tab.collectionUid)?.name : undefined}
                         >
                           <RequestTab
                             collectionRequestTabs={collectionRequestTabs}
                             tabIndex={index}
                             key={tab.uid}
                             tab={tab}
-                            collection={activeCollection}
+                            collection={findCollectionByUid(collections, tab.collectionUid)}
                             folderUid={tab.folderUid}
                             hasOverflow={tabOverflowStates[tab.uid]}
                             setHasOverflow={createSetHasOverflow(tab.uid)}
@@ -182,6 +217,17 @@ const RequestTabs = () => {
             {activeCollection && (
               <CreateTransientRequest collectionUid={activeCollection.uid} />
             )}
+
+            <ActionIcon
+              size="lg"
+              onClick={toggleSplit}
+              disabled={!splitTabUid && collectionRequestTabs.length < 2}
+              className={classnames('split-toggle', { active: Boolean(splitTabUid) })}
+              label={splitTabUid ? 'Close Split' : 'Split View'}
+              data-testid="split-toggle"
+            >
+              <IconLayoutColumns size={18} strokeWidth={1.5} />
+            </ActionIcon>
 
             <div className={classnames('scroll-chevrons', { hidden: !showChevrons })}>
               <ActionIcon size="lg" onClick={rightSlide} aria-label="Right Chevron" style={{ marginBottom: '3px' }}>

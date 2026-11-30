@@ -24,7 +24,10 @@ const initialState = {
   tabs: [],
   activeTabUid: null,
   recentlyClosedTabs: [], // LIFO stack of closed tabs, grouped by collection
-  sidebarRevealRequest: null
+  sidebarRevealRequest: null,
+  // Сплит: вкладка второй панели (не активная) и сторона, на которой она стоит
+  splitTabUid: null,
+  splitSide: 'right'
 };
 
 const findMockServerTab = (tabs, mockServerUid) => find(tabs, (tab) => (
@@ -224,9 +227,23 @@ export const tabsSlice = createSlice({
     focusTab: (state, action) => {
       const { uid } = action.payload;
       const tabExists = state.tabs.some((t) => t.uid === uid);
-      if (tabExists) {
-        state.activeTabUid = uid;
+      if (!tabExists) return;
+      // Фокус на вкладку второй панели меняет панели ролями, не переставляя их на экране
+      if (state.splitTabUid && uid === state.splitTabUid) {
+        state.splitTabUid = state.activeTabUid;
+        state.splitSide = state.splitSide === 'right' ? 'left' : 'right';
       }
+      state.activeTabUid = uid;
+    },
+    openTabInSplit: (state, action) => {
+      const { uid } = action.payload;
+      if (!uid || uid === state.activeTabUid || !state.tabs.some((t) => t.uid === uid)) return;
+      state.splitTabUid = uid;
+      state.splitSide = 'right';
+    },
+    closeSplit: (state) => {
+      state.splitTabUid = null;
+      state.splitSide = 'right';
     },
     switchTab: (state, action) => {
       if (!state.tabs || !state.tabs.length) {
@@ -455,6 +472,19 @@ export const tabsSlice = createSlice({
         !tabUids.includes(t.uid) || NON_CLOSABLE_TAB_TYPES.includes(t.type)
       );
 
+      // Закрыли вкладку одной из панелей сплита — оставшаяся занимает весь экран
+      if (state.splitTabUid) {
+        const splitTabExists = state.tabs.some((t) => t.uid === state.splitTabUid);
+        const activeTabExists = state.tabs.some((t) => t.uid === state.activeTabUid);
+        if (splitTabExists && !activeTabExists) {
+          state.activeTabUid = state.splitTabUid;
+        }
+        if (!splitTabExists || !activeTabExists) {
+          state.splitTabUid = null;
+          state.splitSide = 'right';
+        }
+      }
+
       if (activeTab && state.tabs.length) {
         const { collectionUid } = activeTab;
         const activeTabStillExists = find(state.tabs, (t) => t.uid === state.activeTabUid);
@@ -585,6 +615,9 @@ export const tabsSlice = createSlice({
         if (state.activeTabUid === oldUid) {
           state.activeTabUid = newUid;
         }
+        if (state.splitTabUid === oldUid) {
+          state.splitTabUid = newUid;
+        }
       }
     },
     restoreTabs: (state, action) => {
@@ -677,6 +710,8 @@ export const tabsSlice = createSlice({
 export const {
   addTab,
   focusTab,
+  openTabInSplit,
+  closeSplit,
   switchTab,
   updateRequestPaneTabWidth,
   updateRequestPaneTabHeight,

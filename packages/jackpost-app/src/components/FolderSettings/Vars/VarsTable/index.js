@@ -18,12 +18,13 @@ import { getAllVariables } from 'utils/collections';
 import { findUsedVarsRowUids, plainVariableUsageWarning } from 'utils/sensitive-fields';
 import { setFolderVars, moveFolderVar } from 'providers/ReduxStore/slices/collections/index';
 import { AUTOCOMPLETE_TRIGGER } from 'utils/common/constants';
+import { useActiveTabUid } from 'providers/PaneTab';
 
 const VarsTable = ({ folder, collection, vars, varType, initialScroll = 0, isDraft }) => {
   const dispatch = useDispatch();
   const { storedTheme } = useTheme();
   const tabs = useSelector((state) => state.tabs.tabs);
-  const activeTabUid = useSelector((state) => state.tabs.activeTabUid);
+  const activeTabUid = useActiveTabUid();
 
   // Get column widths from Redux
   const focusedTab = tabs?.find((t) => t.uid === activeTabUid);

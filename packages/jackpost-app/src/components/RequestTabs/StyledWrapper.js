@@ -14,6 +14,10 @@ const Wrapper = styled.div`
     z-index: 0;
   }
 
+  .split-toggle.active {
+    color: ${(props) => props.theme.colors.accent};
+  }
+
   .scroll-chevrons.hidden {
     display: none;
   }
@@ -67,6 +71,28 @@ const Wrapper = styled.div`
         width: 100%;
         position: relative;
         overflow: hidden;
+      }
+
+      &.with-collection {
+        padding-top: 14px;
+      }
+
+      .tab-collection-name {
+        position: absolute;
+        top: 2px;
+        left: 8px;
+        right: 8px;
+        font-size: 0.625rem;
+        line-height: 12px;
+        opacity: 0.6;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        pointer-events: none;
+      }
+
+      &.in-split:not(.active) {
+        box-shadow: inset 0 -2px 0 ${(props) => props.theme.colors.accent}80;
       }
 
       &:not(.active) {

@@ -11,6 +11,15 @@ export const selectTabByUid = (state, tabUid) =>
 export const selectActiveTab = (state) =>
   selectTabByUid(state, state.tabs.activeTabUid);
 
+// Вкладка второй панели сплита; null, если сплит выключен или вкладка уже закрыта
+export const selectSplitTabUid = (state) => {
+  const { splitTabUid, activeTabUid, tabs } = state.tabs;
+  if (!splitTabUid || splitTabUid === activeTabUid) return null;
+  return tabs.some((t) => t.uid === splitTabUid) ? splitTabUid : null;
+};
+
+export const selectSplitSide = (state) => state.tabs.splitSide || 'right';
+
 // Number of open tabs per collection uid. Memoized on the tabs array, so it
 // keeps the same reference until a tab is opened, closed or moved.
 export const selectTabCountsByCollection = createSelector([selectTabs], (tabs) => {

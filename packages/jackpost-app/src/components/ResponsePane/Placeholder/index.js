@@ -3,6 +3,7 @@ import { IconSend } from '@tabler/icons';
 import { useSelector } from 'react-redux';
 import StyledWrapper from './StyledWrapper';
 import { getKeyBindingDisplayTextByOS, getKeyBindingDisplayOS } from 'providers/Hotkeys/keyMappings';
+import { useIsVerticalLayout } from 'providers/PaneTab';
 
 const KEY_BINDING_ACTIONS = [
   { label: 'Send Request', action: 'sendRequest' },
@@ -13,7 +14,7 @@ const KEY_BINDING_ACTIONS = [
 const Placeholder = () => {
   const os = getKeyBindingDisplayOS();
   const preferences = useSelector((state) => state.app.preferences);
-  const isVerticalLayout = preferences?.layout?.responsePaneOrientation === 'vertical';
+  const isVerticalLayout = useIsVerticalLayout();
   const keyBindingActions = useMemo(() => {
     return KEY_BINDING_ACTIONS.map(({ label, action }) => ({
       label,

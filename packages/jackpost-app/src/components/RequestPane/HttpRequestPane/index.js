@@ -21,6 +21,7 @@ import ResponsiveTabs from 'ui/ResponsiveTabs';
 import HeightBoundContainer from 'ui/HeightBoundContainer';
 import TabBarAiAssist from '../TabBarAiAssist';
 import { hasEffectiveAuth } from 'utils/auth';
+import { useActiveTabUid } from 'providers/PaneTab';
 
 const TAB_CONFIG = [
   { key: 'params', label: 'Params' },
@@ -53,7 +54,7 @@ const TAB_PANELS = {
 const HttpRequestPane = ({ item, collection }) => {
   const dispatch = useDispatch();
   const tabs = useSelector((state) => state.tabs.tabs);
-  const activeTabUid = useSelector((state) => state.tabs.activeTabUid);
+  const activeTabUid = useActiveTabUid();
 
   const rightContentRef = useRef(null);
 

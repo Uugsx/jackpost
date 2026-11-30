@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import Mousetrap from 'mousetrap';
 import { useSelector } from 'react-redux';
 import { getKeyBindingsForActionAllOS } from 'providers/Hotkeys/keyMappings';
+import { useIsActivePane } from 'providers/PaneTab';
 
 /**
  * Hook for binding a customizable keyboard shortcut to a handler.
@@ -22,9 +23,11 @@ function useKeybinding(action, handler, { enabled = true, deps = [] } = {}) {
 
   const userKeyBindings = useSelector((state) => state.app.preferences?.keyBindings);
   const keybindingsEnabled = useSelector((state) => state.app.preferences?.keybindingsEnabled !== false);
+  // Mousetrap держит один обработчик на сочетание — в сплите его вешает только панель в фокусе
+  const isActivePane = useIsActivePane();
 
   useEffect(() => {
-    if (!enabled || !keybindingsEnabled) return;
+    if (!enabled || !keybindingsEnabled || !isActivePane) return;
 
     const combos = getKeyBindingsForActionAllOS(action, userKeyBindings);
     if (!combos) return;
@@ -36,7 +39,7 @@ function useKeybinding(action, handler, { enabled = true, deps = [] } = {}) {
     return () => {
       Mousetrap.unbind(combos);
     };
-  }, [action, enabled, keybindingsEnabled, userKeyBindings, ...deps]);
+  }, [action, enabled, keybindingsEnabled, isActivePane, userKeyBindings, ...deps]);
 }
 
 export default useKeybinding;
