@@ -1699,5 +1699,12 @@
   "Your first collection": "Ваша первая коллекция",
   "Zoom": "Масштаб",
   "Zoom In": "Увеличить",
-  "Zoom Out": "Уменьшить"
+  "Zoom Out": "Уменьшить",
+  "Cannot determine the WSDL address from the request URL": "Не удалось получить адрес WSDL из URL запроса",
+  "Operation no longer exists in the WSDL": "Операции больше нет в WSDL",
+  "The source URL no longer returns a WSDL document": "Адрес больше не возвращает WSDL-документ",
+  "URL did not return a WSDL document": "Адрес не вернул WSDL-документ",
+  "Recreating from schema…": "Пересоздание по схеме…",
+  "Request recreated, values kept (unsaved)": "Запрос пересоздан, значения сохранены (не записан)",
+  "Request reset to clean sample (unsaved)": "Запрос сброшен к чистому образцу (не записан)"
 }

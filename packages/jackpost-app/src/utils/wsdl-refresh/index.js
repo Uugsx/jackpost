@@ -1,5 +1,7 @@
 // Helpers for "Refresh WSDL": re-generate SOAP requests while keeping values the user typed.
 
+import get from 'lodash/get';
+
 const PLACEHOLDERS = new Set(['', '?', 'string', '0', '0.0', 'false', 'true', '1970-01-01T00:00:00', '1970-01-01']);
 
 const parseXml = (xml) => {
@@ -86,4 +88,45 @@ export const flattenFolders = (items, prefix = '') => {
     }
   });
   return out;
+};
+
+// Адрес WSDL для пересоздания запроса: сохранённый при импорте, иначе — адрес сервиса из URL запроса + "?wsdl".
+// URL с переменными окружения ({{baseUrl}}) не вычисляется — без интерполяции адрес неизвестен.
+export const resolveWsdlUrl = (sourceUrl, requestUrl) => {
+  if (sourceUrl) return sourceUrl;
+  const raw = (requestUrl || '').trim();
+  if (!raw || raw.includes('{{')) return null;
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch (err) {
+    return null;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+  return `${parsed.origin}${parsed.pathname}?wsdl`;
+};
+
+// Имя SOAP-операции — локальное имя первого элемента внутри soap:Body
+export const getSoapOperationName = (xml) => {
+  const match = /<(?:[\w.-]+:)?Body\b[^>]*>\s*(?:<!--[\s\S]*?-->\s*)*<(?:[\w.-]+:)?([\w.-]+)/.exec(xml || '');
+  return match ? match[1] : null;
+};
+
+const lastSegment = (key) => (key || '').split('/').pop();
+
+// Запрос свежей коллекции, соответствующий существующему: по полному пути, затем по операции.
+// Операция берётся из XML запроса, иначе из имени его папки (импорт кладёт запросы в папку операции).
+export const findFreshRequestMatch = (entry, freshRequests, firstRequestName) => {
+  const byKey = freshRequests.find((r) => r.key === entry.key)
+    || freshRequests.find((r) => r.key === `${entry.folderKey}/${firstRequestName}`);
+  if (byKey) return byKey;
+
+  const oldXml = get(entry.item, 'draft.request.body.xml', get(entry.item, 'request.body.xml', ''));
+  const operation = getSoapOperationName(oldXml) || lastSegment(entry.folderKey);
+  if (!operation) return null;
+  const candidates = freshRequests.filter((r) => lastSegment(r.folderKey) === operation
+    || getSoapOperationName(get(r.item, 'request.body.xml', '')) === operation);
+  // При нескольких биндингах (SOAP 1.1 / 1.2) предпочитаем тот, чьё имя совпадает с папкой-родителем
+  const parentFolder = lastSegment((entry.folderKey || '').split('/').slice(0, -1).join('/'));
+  return candidates.find((r) => r.folderKey.split('/').includes(parentFolder)) || candidates[0] || null;
 };

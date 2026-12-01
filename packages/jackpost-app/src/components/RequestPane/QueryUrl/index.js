@@ -29,6 +29,7 @@ import StyledWrapper from './StyledWrapper';
 import GenerateCodeItem from 'components/Sidebar/Collections/Collection/CollectionItem/GenerateCodeItem/index';
 import ToolHint from 'components/ToolHint';
 import toast from 'react-hot-toast';
+import { resolveWsdlUrl } from 'utils/wsdl-refresh';
 
 const QueryUrl = ({ item, collection, handleRun }) => {
   const { theme, storedTheme } = useTheme();
@@ -38,6 +39,8 @@ const QueryUrl = ({ item, collection, handleRun }) => {
   const bodyMode = item.draft ? get(item, 'draft.request.body.mode') : get(item, 'request.body.mode');
   // Коллекции, импортированные до появления списка адресов, не имеют wsdl-метаданных — узнаём SOAP по XML-телу.
   const isSoapRequest = Boolean(get(collection, 'jackpostConfig.wsdl.sourceUrl') || get(collection, 'jackpostConfig.soapEndpoints.length') || bodyMode === 'xml');
+  // Без сохранённого адреса WSDL схема берётся по адресу сервиса из URL запроса
+  const canRecreateFromWsdl = isSoapRequest && Boolean(resolveWsdlUrl(get(collection, 'jackpostConfig.wsdl.sourceUrl'), url));
   const isMac = isMacOS();
   const saveShortcut = isMac ? 'Cmd + S' : 'Ctrl + S';
   const editorRef = useRef(null);
@@ -432,7 +435,7 @@ const QueryUrl = ({ item, collection, handleRun }) => {
             {isSoapRequest && item.type === 'http-request' && (
               <SoapEndpointSelector item={item} collection={collection} url={url} />
             )}
-            {get(collection, 'jackpostConfig.wsdl.sourceUrl') && (
+            {canRecreateFromWsdl && (
               <ToolHint text="Recreates a default request from the schema" toolhintId="wsdl-recreate-request" place="top" positionStrategy="fixed">
                 <div
                   className="flex items-center"

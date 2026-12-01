@@ -7,7 +7,7 @@ import { uuid } from 'utils/common';
 import { sanitizeName } from 'utils/common/regex';
 import { resolveRequestFilename } from 'utils/common/platform';
 import { fetchWsdlFromUrl, convertWsdlToJackpost, getWsdlMockOperations } from 'utils/importers/wsdl-collection';
-import { flattenRequests, flattenFolders, mergeXmlValues } from 'utils/wsdl-refresh';
+import { flattenRequests, flattenFolders, mergeXmlValues, resolveWsdlUrl, findFreshRequestMatch } from 'utils/wsdl-refresh';
 
 const FIRST_REQUEST_NAME = 'Request 1';
 
@@ -131,17 +131,16 @@ export const stopWsdlMock = (port = WSDL_MOCK_DEFAULT_PORT) => () => window.ipcR
 export const recreateWsdlRequest = (collectionUid, itemUid, { keep = false } = {}) => async (dispatch, getState) => {
   const collection = findCollectionByUid(getState().collections.collections, collectionUid);
   if (!collection) throw new Error('Collection not found');
-  const sourceUrl = get(collection, 'jackpostConfig.wsdl.sourceUrl');
-  if (!sourceUrl) throw new Error('This collection was not imported from a WSDL URL');
   const entry = flattenRequests(collection.items).find((r) => r.item.uid === itemUid);
   if (!entry) throw new Error('Request not found');
-  const wsdlText = await fetchWsdlFromUrl(sourceUrl);
+  const requestUrl = get(entry.item, 'draft.request.url', get(entry.item, 'request.url', ''));
+  const wsdlUrl = resolveWsdlUrl(get(collection, 'jackpostConfig.wsdl.sourceUrl'), requestUrl);
+  if (!wsdlUrl) throw new Error('Cannot determine the WSDL address from the request URL');
+  const wsdlText = await fetchWsdlFromUrl(wsdlUrl);
   if (!wsdlText) throw new Error('The source URL no longer returns a WSDL document');
-  const freshResult = await convertWsdlToJackpost(wsdlText, sourceUrl);
+  const freshResult = await convertWsdlToJackpost(wsdlText, wsdlUrl);
   const fresh = (freshResult && freshResult.collection) || freshResult;
-  const freshRequests = flattenRequests(fresh.items);
-  const match = freshRequests.find((r) => r.key === entry.key)
-    || freshRequests.find((r) => r.key === `${entry.folderKey}/${FIRST_REQUEST_NAME}`);
+  const match = findFreshRequestMatch(entry, flattenRequests(fresh.items), FIRST_REQUEST_NAME);
   if (!match) throw new Error('Operation no longer exists in the WSDL');
   const { updateRequestBody, updateRequestBodyMode } = await import('./index');
   dispatch(updateRequestBodyMode({ itemUid, collectionUid, mode: 'xml' }));
