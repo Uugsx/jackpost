@@ -349,7 +349,9 @@ const CollectionItemRow = ({
           collectionUid: collectionUid,
           ...(isRequest ? { requestPaneTab: getDefaultRequestPaneTab(item) } : {}),
           type: item.type,
-          pathname: item.pathname
+          pathname: item.pathname,
+          // Запросы открываются постоянной вкладкой, чтобы несколько методов можно было держать открытыми рядом
+          preview: false
         })
       );
     } else {

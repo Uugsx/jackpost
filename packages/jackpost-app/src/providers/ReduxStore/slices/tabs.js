@@ -147,8 +147,10 @@ export const tabsSlice = createSlice({
         defaultRequestPaneTab = 'query';
       }
 
+      // Постоянная вкладка никогда не вытесняет предпросмотр — она добавляется рядом
+      const isNewTabPreview = preview !== undefined ? preview : !nonReplaceableTabTypes.includes(type);
       const lastTab = state.tabs[state.tabs.length - 1];
-      if (state.tabs.length > 0 && lastTab.preview && lastTab.collectionUid === collectionUid) {
+      if (state.tabs.length > 0 && isNewTabPreview && lastTab.preview && lastTab.collectionUid === collectionUid) {
         state.tabs[state.tabs.length - 1] = {
           uid,
           collectionUid,

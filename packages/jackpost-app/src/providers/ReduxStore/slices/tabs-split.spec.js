@@ -68,3 +68,18 @@ describe('сплит вкладок', () => {
     expect(selectSplitTabUid({ tabs: { ...state, tabs: state.tabs.filter((t) => t.uid !== 'a') } })).toBeNull();
   });
 });
+
+describe('предпросмотр вкладок', () => {
+  const openPreview = (state, uid) => reducer(state, addTab({ uid, collectionUid: 'col-1', type: 'http-request', pathname: `/c/${uid}.yml` }));
+
+  it('новый предпросмотр вытесняет прежний', () => {
+    const state = openPreview(openPreview(undefined, 'a'), 'b');
+    expect(state.tabs.map((t) => t.uid)).toEqual(['b']);
+  });
+
+  it('постоянная вкладка открывается рядом с предпросмотром, не вытесняя его', () => {
+    const state = openRequest(openPreview(undefined, 'a'), 'b');
+    expect(state.tabs.map((t) => t.uid)).toEqual(['a', 'b']);
+    expect(state.activeTabUid).toBe('b');
+  });
+});
