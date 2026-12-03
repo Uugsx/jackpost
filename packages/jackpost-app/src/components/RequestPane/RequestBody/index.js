@@ -12,7 +12,7 @@ import FileBody from '../FileBody/index';
 import { usePersistedState } from 'hooks/usePersistedState';
 import { REQUEST_BODY_EDITOR_CLASS } from 'utils/common/constants';
 import RecreateWsdlDialog from 'components/RequestPane/RecreateWsdlDialog';
-import { validateXml, repairXml, formatXml } from 'utils/xml-tools';
+import { validateXml, repairXml } from 'utils/xml-tools';
 
 const RequestBody = ({ item, collection }) => {
   const dispatch = useDispatch();
@@ -82,32 +82,29 @@ const RequestBody = ({ item, collection }) => {
             >
               Fix XML
             </button>
-            <button type="button" className="underline" disabled={!xmlStatus.valid} onClick={() => onEdit(formatXml(xmlText))}>
-              Format
-            </button>
           </div>
         )}
         {showRecreateDialog && (
           <RecreateWsdlDialog collectionUid={collection.uid} itemUid={item.uid} onClose={() => setShowRecreateDialog(false)} />
         )}
         <div className="flex-1 min-h-0">
-        <CodeEditor
-          ref={editorRef}
-          collection={collection}
-          item={item}
-          theme={displayedTheme}
-          font={get(preferences, 'font.codeFont', 'default')}
-          fontSize={get(preferences, 'font.codeFontSize')}
-          value={bodyContent[bodyMode] || ''}
-          onEdit={onEdit}
-          onRun={onRun}
-          onSave={onSave}
-          initialScroll={bodyScroll}
-          onScroll={setBodyScroll}
-          mode={codeMirrorMode[bodyMode]}
-          enableVariableHighlighting={true}
-          showHintsFor={['variables']}
-        />
+          <CodeEditor
+            ref={editorRef}
+            collection={collection}
+            item={item}
+            theme={displayedTheme}
+            font={get(preferences, 'font.codeFont', 'default')}
+            fontSize={get(preferences, 'font.codeFontSize')}
+            value={bodyContent[bodyMode] || ''}
+            onEdit={onEdit}
+            onRun={onRun}
+            onSave={onSave}
+            initialScroll={bodyScroll}
+            onScroll={setBodyScroll}
+            mode={codeMirrorMode[bodyMode]}
+            enableVariableHighlighting={true}
+            showHintsFor={['variables']}
+          />
         </div>
       </StyledWrapper>
     );

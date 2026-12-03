@@ -1,4 +1,4 @@
-import { validateXml, repairXml, formatXml } from './index';
+import { validateXml, repairXml, formatXml, stripInterTagJunk } from './index';
 
 describe('xml-tools', () => {
   it('validates', () => {
@@ -43,5 +43,11 @@ describe('formatXml: литеральные \\r\\n между тегами', () 
 
   it('не трогает литеральный текст внутри значений', () => {
     expect(formatXml('<a><b>x\\ry</b></a>')).toBe('<a>\n  <b>x\\ry</b>\n</a>');
+  });
+});
+
+describe('stripInterTagJunk', () => {
+  it('убирает пробелы и литеральные \\r\\n\\t только между тегами', () => {
+    expect(stripInterTagJunk('<a>\\r\n <b>x\\ry</b>\\n</a>')).toBe('<a><b>x\\ry</b></a>');
   });
 });

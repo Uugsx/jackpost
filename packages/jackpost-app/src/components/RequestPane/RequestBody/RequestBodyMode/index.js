@@ -19,6 +19,7 @@ import { updateRequestBody } from 'providers/ReduxStore/slices/collections/index
 import { toastError } from 'utils/common/error';
 import { prettifyJsonString } from 'utils/common/index';
 import xmlFormat from 'xml-formatter';
+import { stripInterTagJunk } from 'utils/xml-tools';
 import useKeybinding from 'hooks/useKeybinding';
 import { REQUEST_BODY_EDITOR_CLASS } from 'utils/common/constants';
 
@@ -79,7 +80,7 @@ const RequestBodyMode = ({ item, collection }) => {
       }
     } else if (body?.xml && bodyMode === 'xml') {
       try {
-        const prettyBodyXML = xmlFormat(body.xml, { collapseContent: true });
+        const prettyBodyXML = xmlFormat(stripInterTagJunk(body.xml), { collapseContent: true });
         dispatch(
           updateRequestBody({
             content: prettyBodyXML,

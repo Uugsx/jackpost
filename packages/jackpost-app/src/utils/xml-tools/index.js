@@ -64,12 +64,17 @@ export const repairXml = (input) => {
   return validateXml(xml).valid ? { xml, changed: true } : { xml: input, changed: false };
 };
 
+/**
+ * Убирает между тегами пробелы и «литеральные» переносы — текст \r, \n, \t (обратная косая + буква),
+ * который попадает в тело при импорте из внешних инструментов и иначе остаётся строками-мусором.
+ * Значения внутри тегов не затрагиваются.
+ */
+export const stripInterTagJunk = (xml) => xml.replace(/>(?:\s|\\[rnt])+</g, '><');
+
 /** Pretty-prints well-formed XML with 2-space indentation; returns the input if it is invalid. */
 export const formatXml = (xml) => {
   if (!validateXml(xml).valid || !xml.trim()) return xml;
-  // Между тегами убираем и пробелы, и «литеральные» переносы — текст \r, \n, \t (обратная косая + буква),
-  // который попадает в тело при импорте из внешних инструментов и иначе остаётся строками-мусором
-  const tokens = xml.replace(/>(?:\s|\\[rnt])+</g, '><').trim().match(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<[^>]+>|[^<]+/g) || [];
+  const tokens = stripInterTagJunk(xml).trim().match(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<[^>]+>|[^<]+/g) || [];
   const lines = [];
   let depth = 0;
   for (let i = 0; i < tokens.length; i++) {
