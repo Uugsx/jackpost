@@ -34,3 +34,14 @@ describe('xml-tools', () => {
     expect(formatXml('<a><b></a>')).toBe('<a><b></a>');
   });
 });
+
+describe('formatXml: литеральные \\r\\n между тегами', () => {
+  it('убирает текст \\r, \\n, \\t между тегами', () => {
+    const dirty = '<a>\\r\n  <b>1</b>\\r\\n\n  <c>2</c>\\t\n</a>';
+    expect(formatXml(dirty)).toBe('<a>\n  <b>1</b>\n  <c>2</c>\n</a>');
+  });
+
+  it('не трогает литеральный текст внутри значений', () => {
+    expect(formatXml('<a><b>x\\ry</b></a>')).toBe('<a>\n  <b>x\\ry</b>\n</a>');
+  });
+});
