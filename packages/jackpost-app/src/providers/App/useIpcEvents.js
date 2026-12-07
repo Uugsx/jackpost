@@ -391,11 +391,34 @@ const useIpcEvents = () => {
     });
 
     const removeUpdateAvailableListener = ipcRenderer.on('main:update-available', ({ version, url, canInstall }) => {
-      const installUpdate = (toastId) => {
-        toast.loading('Скачивание обновления…', { id: toastId });
+      const restartAndInstall = (toastId) => {
+        toast.loading('Установка обновления…', { id: toastId });
         ipcRenderer.invoke('renderer:install-update').catch((error) => {
           toast.error(`Не удалось установить: ${error.message}`, { id: toastId });
         });
+      };
+
+      const installUpdate = async (toastId) => {
+        toast.loading('Скачивание обновления… Можно продолжать работу', { id: toastId });
+        try {
+          await ipcRenderer.invoke('renderer:download-update');
+        } catch (error) {
+          toast.error(`Не удалось скачать: ${error.message}`, { id: toastId });
+          return;
+        }
+
+        toast.dismiss(toastId);
+        toast((t) => (
+          <span>
+            Версия {version} скачана. Сохраните изменения перед перезапуском.{' '}
+            <button className="underline mr-2" onClick={() => restartAndInstall(t.id)}>
+              Перезапустить
+            </button>
+            <button className="underline" onClick={() => toast.dismiss(t.id)}>
+              Позже
+            </button>
+          </span>
+        ), { id: 'update-ready', duration: Infinity });
       };
 
       toast((t) => (

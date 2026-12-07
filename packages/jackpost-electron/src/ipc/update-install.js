@@ -54,6 +54,12 @@ const downloadUpdate = async ({ url, name, digest }) => {
   const cacheDir = path.join(app.getPath('cache'), 'jackpost-updates');
   await fsPromises.mkdir(cacheDir, { recursive: true });
   const filePath = path.join(cacheDir, path.basename(name));
+  const expected = digest.replace(/^sha256:/, '').toLowerCase();
+
+  // Уже скачанный и проверенный файл не качаем повторно
+  if (fs.existsSync(filePath) && (await sha256OfFile(filePath)) === expected) {
+    return filePath;
+  }
 
   const response = await fetch(url, { timeout: DOWNLOAD_TIMEOUT_MS });
   if (!response.ok) {
@@ -67,7 +73,6 @@ const downloadUpdate = async ({ url, name, digest }) => {
     response.body.pipe(out);
   });
 
-  const expected = digest.replace(/^sha256:/, '').toLowerCase();
   if ((await sha256OfFile(filePath)) !== expected) {
     await fsPromises.rm(filePath, { force: true });
     throw new Error('Update checksum mismatch');
@@ -153,7 +158,16 @@ const installPendingUpdate = async () => {
   return installMacUpdate();
 };
 
+// Только скачивание: приложение не закрывается, пока пользователь сам не выберет перезапуск
+const downloadPendingUpdate = async () => {
+  if (!pendingUpdate) {
+    throw new Error('Установка обновления недоступна');
+  }
+  await downloadUpdate(pendingUpdate);
+};
+
 const registerUpdateInstallIpc = () => {
+  ipcMain.handle('renderer:download-update', downloadPendingUpdate);
   ipcMain.handle('renderer:install-update', installPendingUpdate);
 };
 
