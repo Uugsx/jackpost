@@ -12,6 +12,7 @@ import StyledWrapper from './StyledWrapper';
 import DraggableTab from './DraggableTab';
 import CreateTransientRequest from 'components/CreateTransientRequest';
 import ActionIcon from 'ui/ActionIcon/index';
+import useMountTabCollections from 'hooks/useMountTabCollections';
 import { selectCollectionByUid, selectCollections, selectActiveWorkspace } from 'src/selectors/collections';
 import { findCollectionByUid, getWorkspaceCollections } from 'utils/collections';
 import { selectActiveTab, selectActiveTabUid, selectTabs, selectSplitTabUid } from 'src/selectors/tab';
@@ -26,6 +27,7 @@ const RequestTabs = () => {
   const [showChevrons, setShowChevrons] = useState(false);
   const activeTabUid = useSelector(selectActiveTabUid);
   const activeTab = useSelector(selectActiveTab);
+  useMountTabCollections();
   const activeCollection = useSelector((state) => selectCollectionByUid(state, activeTab?.collectionUid));
   const splitTabUid = useSelector(selectSplitTabUid);
   const collections = useSelector(selectCollections);
