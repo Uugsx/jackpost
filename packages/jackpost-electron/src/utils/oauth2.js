@@ -8,7 +8,7 @@ const { safeParseJSON, safeStringifyJSON } = require('./common');
 const { preferencesUtil } = require('../store/preferences');
 const qs = require('qs');
 
-const JACKPOST_OAUTH2_CALLBACK_URL = 'https://oauth.usejackpost.com/callback';
+const JACKPOST_OAUTH2_CALLBACK_URL = 'http://localhost/callback';
 
 const oauth2Store = new Oauth2Store();
 

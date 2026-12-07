@@ -75,3 +75,12 @@ packages/jackpost-filestore/dist
 packages/jackpost-requests/dist
 packages/jackpost-schema-types/dist
 packages/jackpost-converters/dist
+
+# файлы окружения не коммитим; шаблоны и тестовые фикстуры остаются
+.env
+.env.*
+!*.env.sample
+!*.env.example
+!.env.sample
+!.env.example
+!packages/jackpost-tests/**/.env

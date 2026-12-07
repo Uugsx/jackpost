@@ -22,7 +22,7 @@ const config = {
       to: 'data/sample-collection.json'
     }
   ],
-  files: ['**/*'],
+  files: ['**/*', '!**/*.map'],
   afterSign: 'notarize.js',
   mac: {
     artifactName: '${productName}_${version}_${arch}_${os}.${ext}',
