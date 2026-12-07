@@ -5,7 +5,8 @@ import FormUrlEncodedParams from 'components/RequestPane/FormUrlEncodedParams';
 import MultipartFormParams from 'components/RequestPane/MultipartFormParams';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTheme } from 'providers/Theme';
-import { updateRequestBody } from 'providers/ReduxStore/slices/collections';
+import toast from 'react-hot-toast';
+import { updateRequestBody, requestUrlChanged } from 'providers/ReduxStore/slices/collections';
 import { sendRequest, saveRequest } from 'providers/ReduxStore/slices/collections/actions';
 import StyledWrapper from './StyledWrapper';
 import FileBody from '../FileBody/index';
@@ -13,6 +14,7 @@ import { usePersistedState } from 'hooks/usePersistedState';
 import { REQUEST_BODY_EDITOR_CLASS } from 'utils/common/constants';
 import RecreateWsdlDialog from 'components/RequestPane/RecreateWsdlDialog';
 import { validateXml, repairXml } from 'utils/xml-tools';
+import { substituteInXml, substituteInUrl, getVariableNames } from 'utils/substitute-variables';
 
 const RequestBody = ({ item, collection }) => {
   const dispatch = useDispatch();
@@ -22,6 +24,7 @@ const RequestBody = ({ item, collection }) => {
   const bodyMode = item.draft ? get(item, 'draft.request.body.mode') : get(item, 'request.body.mode');
   const { displayedTheme } = useTheme();
   const preferences = useSelector((state) => state.app.preferences);
+  const { globalEnvironments, activeGlobalEnvironmentUid } = useSelector((state) => state.globalEnvironments);
   const [bodyScroll, setBodyScroll] = usePersistedState({ key: `request-body-${bodyMode}-scroll-${item.uid}`, default: 0 });
 
   const onEdit = (value) => {
@@ -32,6 +35,34 @@ const RequestBody = ({ item, collection }) => {
         collectionUid: collection.uid
       })
     );
+  };
+
+  const onSubstituteVariables = () => {
+    const collectionEnvironments = collection.environments || [];
+    const environments = [...(globalEnvironments || []), ...collectionEnvironments];
+    const names = getVariableNames([
+      globalEnvironments?.find((env) => env.uid === activeGlobalEnvironmentUid),
+      collectionEnvironments.find((env) => env.uid === collection.activeEnvironmentUid)
+    ]);
+    if (!names.length) {
+      toast.error('Select an environment with variables first');
+      return;
+    }
+
+    const xmlResult = substituteInXml(body.xml || '', names);
+    const url = item.draft ? get(item, 'draft.request.url') : get(item, 'request.url');
+    const urlResult = substituteInUrl(url, names, environments);
+
+    if (xmlResult.count) onEdit(xmlResult.xml);
+    if (urlResult.count) {
+      dispatch(requestUrlChanged({ url: urlResult.url, itemUid: item.uid, collectionUid: collection.uid }));
+    }
+
+    if (xmlResult.count + urlResult.count) {
+      toast.success('Variables substituted');
+    } else {
+      toast('Nothing to substitute');
+    }
   };
 
   const onRun = () => dispatch(sendRequest(item, collection.uid));
@@ -76,6 +107,15 @@ const RequestBody = ({ item, collection }) => {
             <button
               type="button"
               className={get(collection, 'jackpostConfig.wsdl.sourceUrl') ? 'underline' : 'ml-auto underline'}
+              title="Replace values matching environment variables with {{name}}"
+              data-testid="substitute-variables"
+              onClick={onSubstituteVariables}
+            >
+              Substitute variables
+            </button>
+            <button
+              type="button"
+              className="underline"
               disabled={xmlStatus.valid}
               title="Close unclosed tags, escape &, quote attributes"
               onClick={() => onEdit(repairXml(xmlText).xml)}

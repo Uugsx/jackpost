@@ -1710,5 +1710,10 @@
   "Yes": "Да",
   "No": "Нет",
   "Create your first environment to begin working with your collection.": "Создайте первое окружение для этой коллекции.",
-  "Create your first global environment to begin working across collections.": "Создайте первое глобальное окружение: оно действует во всех коллекциях."
+  "Create your first global environment to begin working across collections.": "Создайте первое глобальное окружение: оно действует во всех коллекциях.",
+  "Substitute variables": "Подставить переменные",
+  "Replace values matching environment variables with {{name}}": "Заменяет значения, для которых есть переменные окружения, на {{имя}}",
+  "Select an environment with variables first": "Сначала выберите окружение с переменными",
+  "Variables substituted": "Переменные подставлены",
+  "Nothing to substitute": "Подставлять нечего"
 }
