@@ -56,7 +56,7 @@ const Wrapper = styled.div`
 
   .tippy-box {
     width: ${(props) => props.width}px;
-    min-width: 12rem;
+    min-width: 17rem;
     max-width: 650px !important;
     min-height: 15.5rem;
     max-height: 75vh;

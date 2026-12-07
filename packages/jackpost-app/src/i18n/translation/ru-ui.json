@@ -1708,5 +1708,7 @@
   "Request recreated, values kept (unsaved)": "Запрос пересоздан, значения сохранены (не записан)",
   "Request reset to clean sample (unsaved)": "Запрос сброшен к чистому образцу (не записан)",
   "Yes": "Да",
-  "No": "Нет"
+  "No": "Нет",
+  "Create your first environment to begin working with your collection.": "Создайте первое окружение для этой коллекции.",
+  "Create your first global environment to begin working across collections.": "Создайте первое глобальное окружение: оно действует во всех коллекциях."
 }
