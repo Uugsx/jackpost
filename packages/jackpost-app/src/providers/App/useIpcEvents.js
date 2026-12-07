@@ -400,11 +400,16 @@ const useIpcEvents = () => {
 
       const installUpdate = async (toastId) => {
         toast.loading('Скачивание обновления… Можно продолжать работу', { id: toastId });
+        const removeProgressListener = ipcRenderer.on('main:update-download-progress', (percent) => {
+          toast.loading(`Скачивание обновления: ${percent}%. Можно продолжать работу`, { id: toastId });
+        });
         try {
           await ipcRenderer.invoke('renderer:download-update');
         } catch (error) {
           toast.error(`Не удалось скачать: ${error.message}`, { id: toastId });
           return;
+        } finally {
+          removeProgressListener();
         }
 
         toast.dismiss(toastId);

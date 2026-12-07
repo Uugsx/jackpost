@@ -5,8 +5,7 @@ const fs = require('fs');
 const fsPromises = require('fs/promises');
 const path = require('path');
 const fetch = require('node-fetch');
-
-const DOWNLOAD_TIMEOUT_MS = 20000;
+const { downloadWithResume } = require('./update-download');
 
 let pendingUpdate = null;
 
@@ -50,7 +49,7 @@ const sha256OfFile = async (filePath) => {
   return hash.digest('hex');
 };
 
-const downloadUpdate = async ({ url, name, digest }) => {
+const downloadUpdate = async ({ url, name, digest }, onProgress) => {
   const cacheDir = path.join(app.getPath('cache'), 'jackpost-updates');
   await fsPromises.mkdir(cacheDir, { recursive: true });
   const filePath = path.join(cacheDir, path.basename(name));
@@ -61,22 +60,14 @@ const downloadUpdate = async ({ url, name, digest }) => {
     return filePath;
   }
 
-  const response = await fetch(url, { timeout: DOWNLOAD_TIMEOUT_MS });
-  if (!response.ok) {
-    throw new Error(`Download failed with ${response.status}`);
-  }
-  await new Promise((resolve, reject) => {
-    const out = fs.createWriteStream(filePath);
-    response.body.on('error', reject);
-    out.on('error', reject);
-    out.on('finish', resolve);
-    response.body.pipe(out);
-  });
+  const partPath = `${filePath}.part`;
+  await downloadWithResume({ fetch, url, partPath, onProgress });
 
-  if ((await sha256OfFile(filePath)) !== expected) {
-    await fsPromises.rm(filePath, { force: true });
+  if ((await sha256OfFile(partPath)) !== expected) {
+    await fsPromises.rm(partPath, { force: true });
     throw new Error('Update checksum mismatch');
   }
+  await fsPromises.rename(partPath, filePath);
   return filePath;
 };
 
@@ -159,11 +150,24 @@ const installPendingUpdate = async () => {
 };
 
 // Только скачивание: приложение не закрывается, пока пользователь сам не выберет перезапуск
-const downloadPendingUpdate = async () => {
+let activeDownload = null;
+
+const downloadPendingUpdate = async (event) => {
   if (!pendingUpdate) {
     throw new Error('Установка обновления недоступна');
   }
-  await downloadUpdate(pendingUpdate);
+  // Повторный клик не запускает вторую запись в тот же файл
+  if (!activeDownload) {
+    let lastPercent = -1;
+    activeDownload = downloadUpdate(pendingUpdate, (percent) => {
+      if (percent === lastPercent || event.sender.isDestroyed()) return;
+      lastPercent = percent;
+      event.sender.send('main:update-download-progress', percent);
+    }).finally(() => {
+      activeDownload = null;
+    });
+  }
+  await activeDownload;
 };
 
 const registerUpdateInstallIpc = () => {
